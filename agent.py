@@ -281,10 +281,14 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="offline run, no API key needed")
     args = parser.parse_args()
 
+    for name in ("target", "max_fetches", "max_turns"):
+        if getattr(args, name) < 1:
+            parser.error(f"--{name.replace('_', '-')} must be at least 1")
+
     if args.dry_run:
         out_path = Path(args.out) if args.out else BASE_DIR / "data" / "rentals_dry_run.csv"
-        if out_path.exists():
-            out_path.unlink()  # dry runs are idempotent
+        if args.out is None and out_path.exists():
+            out_path.unlink()  # the default dry-run artifact is disposable
         client = ScriptedClient()
         seeds = ["sample:listing"]
         print("DRY RUN: scripted client, bundled fixture, no network, no API cost.\n")

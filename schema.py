@@ -81,6 +81,8 @@ def normalize_sector(raw: str) -> str | None:
 
 def validate(record: dict) -> list[str]:
     """Return a list of problems; empty list means the record is valid."""
+    if not isinstance(record, dict):
+        return ["record must be an object"]
     problems = []
 
     sector = record.get("sector", "")
@@ -99,5 +101,13 @@ def validate(record: dict) -> list[str]:
     url = record.get("source_url", "")
     if not isinstance(url, str) or not url.startswith(("http://", "https://", "sample:")):
         problems.append(f"source_url must be a URL, got {url!r}")
+    elif url.startswith(("http://", "https://")):
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url)
+        if not parsed.hostname:
+            problems.append(f"source_url must include a hostname, got {url!r}")
+    elif not url.removeprefix("sample:").strip():
+        problems.append(f"source_url must identify a sample, got {url!r}")
 
     return problems
