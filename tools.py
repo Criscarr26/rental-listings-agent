@@ -58,9 +58,11 @@ class FetchSession:
                 response = self._session.get(
                     origin + "/robots.txt", timeout=FETCH_TIMEOUT_SECONDS
                 )
+                # RFC 9309: a 4xx means there are no rules; a server error means "do not crawl"
                 parser.parse(response.text.splitlines() if response.ok else [])
+                parser.disallow_all = response.status_code >= 500
             except requests.RequestException:
-                parser.parse([])  # unreachable robots.txt -> assume allowed
+                parser.disallow_all = True  # rules unknown -> do not crawl
             self._robots[origin] = parser
         return self._robots[origin]
 
